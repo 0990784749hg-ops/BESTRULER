@@ -1,0 +1,836 @@
+---
+const title = 'Pixel Online Ruler';
+---
+
+<div id="ruler-app" class="min-h-screen bg-[#17191b] text-white">
+  <header class="relative z-[60] border-b border-white/10">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+      <h1 class="text-balance text-xl font-semibold tracking-tight">{title}</h1>
+
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+        <button
+          id="toggle-top"
+          type="button"
+          aria-pressed="false"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 active:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Top
+        </button>
+
+        <button
+          id="toggle-right"
+          type="button"
+          aria-pressed="false"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 active:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Right
+        </button>
+
+        <button
+          id="toggle-bottom"
+          type="button"
+          aria-pressed="false"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 active:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Bottom
+        </button>
+
+        <button
+          id="toggle-left"
+          type="button"
+          aria-pressed="false"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 active:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Left
+        </button>
+
+        <select
+          id="unit-switcher"
+          aria-label="Ruler unit"
+          class="touch-manipulation rounded-md border border-white/25 bg-[#202326] px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          <option value="mm">mm</option>
+          <option value="cm">cm</option>
+          <option value="in">in</option>
+        </select>
+
+        <button
+          id="calibrate-button"
+          type="button"
+          class="touch-manipulation rounded-md border border-cyan-300/60 bg-cyan-300 px-3 py-2 text-sm font-semibold text-[#102022] transition-colors hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Calibrate
+        </button>
+
+        <button
+          id="fullscreen-button"
+          type="button"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Fullscreen
+        </button>
+
+        <button
+          id="reset-button"
+          type="button"
+          class="touch-manipulation rounded-md border border-white/25 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex min-h-[calc(100vh-81px)] items-center justify-center px-6">
+    <div class="text-center">
+      <h2 class="text-4xl font-semibold">Pixel Online Ruler</h2>
+      <p class="mt-3 text-white/60">
+        Choose a screen edge to display the ruler.
+      </p>
+    </div>
+  </main>
+
+  <canvas
+    id="ruler-canvas-top"
+    aria-hidden="true"
+    class="fixed left-0 top-0 z-50 hidden"
+  ></canvas>
+
+  <canvas
+    id="ruler-canvas-right"
+    aria-hidden="true"
+    class="fixed right-0 top-0 z-50 hidden"
+  ></canvas>
+
+  <canvas
+    id="ruler-canvas-bottom"
+    aria-hidden="true"
+    class="fixed bottom-0 left-0 z-50 hidden"
+  ></canvas>
+
+  <canvas
+    id="ruler-canvas-left"
+    aria-hidden="true"
+    class="fixed left-0 top-0 z-50 hidden"
+  ></canvas>
+
+  <dialog
+    id="calibration-modal"
+    aria-labelledby="calibration-title"
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,36rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#202326] p-0 text-white shadow-2xl shadow-black/50 backdrop:bg-black/75"
+  >
+    <div class="p-4 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">Calibration</p>
+          <h2 id="calibration-title" class="mt-1 text-balance text-xl font-semibold tracking-tight">Calibrate ruler</h2>
+          <p class="mt-1 text-sm leading-6 text-white/65">Match the ruler to your display by setting the CSS pixels in one physical millimetre.</p>
+        </div>
+        <button id="calibration-close" type="button" aria-label="Close calibration dialog" class="touch-manipulation shrink-0 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Close</button>
+      </div>
+
+      <div class="mt-6 grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Calibration method">
+        <button id="calibration-tab-auto" type="button" role="tab" data-calibration-tab="auto" aria-controls="calibration-panel-auto" aria-selected="true" class="touch-manipulation rounded-lg border border-cyan-200 bg-cyan-200 px-3 py-2.5 text-left text-sm font-semibold text-[#102022] transition-colors hover:bg-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Auto-detect device estimate</button>
+        <button id="calibration-tab-diagonal" type="button" role="tab" data-calibration-tab="diagonal" aria-controls="calibration-panel-diagonal" aria-selected="false" tabindex="-1" class="touch-manipulation rounded-lg border border-white/20 bg-white/5 px-3 py-2.5 text-left text-sm font-medium text-white/85 transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Screen diagonal</button>
+        <button id="calibration-tab-card" type="button" role="tab" data-calibration-tab="card" aria-controls="calibration-panel-card" aria-selected="false" tabindex="-1" class="touch-manipulation rounded-lg border border-white/20 bg-white/5 px-3 py-2.5 text-left text-sm font-medium text-white/85 transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Credit card</button>
+      </div>
+
+      <section id="calibration-panel-auto" role="tabpanel" aria-labelledby="calibration-tab-auto" data-calibration-panel="auto" class="mt-6 space-y-4">
+        <p class="rounded-lg border border-amber-200/15 bg-amber-200/5 px-3 py-2 text-sm leading-6 text-amber-50/85">This is a device estimate and fallback. Browsers cannot reliably report a display’s true physical DPI.</p>
+        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+          <div class="rounded-lg border border-white/10 bg-black/15 p-3"><dt class="text-xs font-medium uppercase tracking-wide text-white/50">Estimated PPI/DPI</dt><dd id="auto-detect-ppi" class="mt-1 font-mono text-base font-semibold tabular-nums"></dd></div>
+          <div class="rounded-lg border border-white/10 bg-black/15 p-3"><dt class="text-xs font-medium uppercase tracking-wide text-white/50">Pixels per mm</dt><dd id="auto-detect-pixels-per-mm" class="mt-1 font-mono text-base font-semibold tabular-nums"></dd></div>
+        </dl>
+        <button id="apply-auto-detect" type="button" class="touch-manipulation w-full rounded-lg bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-[#102022] transition-colors hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:w-auto">Apply Estimate</button>
+      </section>
+
+      <section id="calibration-panel-diagonal" role="tabpanel" aria-labelledby="calibration-tab-diagonal" data-calibration-panel="diagonal" class="mt-6 hidden space-y-4">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1.5 text-sm font-medium">CSS viewport width<input id="diagonal-width" name="viewport-width" type="number" min="1" step="any" inputmode="decimal" autocomplete="off" aria-describedby="diagonal-error" class="min-h-11 rounded-lg border border-white/20 bg-[#17191b] px-3 py-2 text-white tabular-nums shadow-inner shadow-black/20 transition-colors placeholder:text-white/35 hover:border-white/35 focus-visible:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/30" /></label>
+          <label class="grid gap-1.5 text-sm font-medium">CSS viewport height<input id="diagonal-height" name="viewport-height" type="number" min="1" step="any" inputmode="decimal" autocomplete="off" aria-describedby="diagonal-error" class="min-h-11 rounded-lg border border-white/20 bg-[#17191b] px-3 py-2 text-white tabular-nums shadow-inner shadow-black/20 transition-colors placeholder:text-white/35 hover:border-white/35 focus-visible:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/30" /></label>
+        </div>
+        <label class="grid gap-1.5 text-sm font-medium">Physical screen diagonal (inches)<input id="diagonal-inches" name="screen-diagonal" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" aria-describedby="diagonal-result diagonal-error" class="min-h-11 rounded-lg border border-white/20 bg-[#17191b] px-3 py-2 text-white tabular-nums shadow-inner shadow-black/20 transition-colors placeholder:text-white/35 hover:border-white/35 focus-visible:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/30" /></label>
+        <p id="diagonal-result" class="min-h-5 text-sm font-medium text-cyan-100 tabular-nums" aria-live="polite"></p>
+        <p id="diagonal-error" role="alert" class="hidden rounded-lg border border-red-300/20 bg-red-400/10 px-3 py-2 text-sm text-red-100"></p>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button id="calculate-diagonal" type="button" class="touch-manipulation rounded-lg border border-white/25 bg-white/5 px-4 py-2.5 text-sm font-semibold transition-colors hover:border-white/45 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Calculate</button><button id="apply-diagonal" type="button" class="touch-manipulation rounded-lg bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-[#102022] transition-colors hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Apply Calibration</button></div>
+      </section>
+
+      <section id="calibration-panel-card" role="tabpanel" aria-labelledby="calibration-tab-card" data-calibration-panel="card" class="mt-6 hidden space-y-4">
+        <div class="rounded-lg border border-white/10 bg-black/15 p-3 text-sm leading-6 text-white/75"><p class="font-medium text-white">Use a standard credit card as a physical reference.</p><p class="mt-1">Measure its on-screen width with a pixel-measuring tool, then enter that measurement below. The standard card width is <span class="font-mono font-semibold tabular-nums text-white">85.60 mm</span>.</p></div>
+        <label class="grid gap-1.5 text-sm font-medium">Measured CSS pixel width<input id="card-pixels" name="card-pixels" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" aria-describedby="card-result card-error" class="min-h-11 rounded-lg border border-white/20 bg-[#17191b] px-3 py-2 text-white tabular-nums shadow-inner shadow-black/20 transition-colors placeholder:text-white/35 hover:border-white/35 focus-visible:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/30" /></label>
+        <p id="card-result" class="min-h-5 text-sm font-medium text-cyan-100 tabular-nums" aria-live="polite"></p>
+        <p id="card-error" role="alert" class="hidden rounded-lg border border-red-300/20 bg-red-400/10 px-3 py-2 text-sm text-red-100"></p>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button id="calculate-card" type="button" class="touch-manipulation rounded-lg border border-white/25 bg-white/5 px-4 py-2.5 text-sm font-semibold transition-colors hover:border-white/45 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Calculate</button><button id="apply-card" type="button" class="touch-manipulation rounded-lg bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-[#102022] transition-colors hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Apply Calibration</button></div>
+      </section>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import {
+    calculatePixelsPerMm,
+    getDefaultCalibrationState,
+    isValidPixelsPerMm,
+    type CalibrationState,
+    type CalibrationMethod,
+    type DisplayUnit,
+  } from '../lib/calibration';
+
+  type Edge = 'top' | 'right' | 'bottom' | 'left';
+
+  const rulerThickness = 56;
+  const calibrationStorageKey = 'bestruler:calibration-state';
+
+  function isDisplayUnit(value: unknown): value is DisplayUnit {
+    return value === 'mm' || value === 'cm' || value === 'in';
+  }
+
+  function isCalibrationMethod(value: unknown): value is CalibrationMethod {
+    return (
+      value === 'auto-detect-device' ||
+      value === 'screen-diagonal' ||
+      value === 'credit-card'
+    );
+  }
+
+  function loadCalibrationState(): CalibrationState {
+    const fallback = getDefaultCalibrationState();
+
+    try {
+      const storedValue = localStorage.getItem(calibrationStorageKey);
+
+      if (!storedValue) return fallback;
+
+      const storedState = JSON.parse(storedValue) as Partial<CalibrationState> | null;
+      const method = storedState?.method;
+      const pixelsPerMm = storedState?.pixelsPerMm;
+      const selectedUnit = storedState?.selectedUnit;
+
+      if (
+        !isCalibrationMethod(method) ||
+        typeof pixelsPerMm !== 'number' ||
+        !isValidPixelsPerMm(pixelsPerMm) ||
+        !isDisplayUnit(selectedUnit)
+      ) {
+        return fallback;
+      }
+
+      return {
+        method,
+        pixelsPerMm,
+        selectedUnit,
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveCalibrationState() {
+    try {
+      localStorage.setItem(calibrationStorageKey, JSON.stringify(calibrationState));
+    } catch {
+      // Continue without persistence when browser storage is unavailable.
+    }
+  }
+
+  let calibrationState: CalibrationState = loadCalibrationState();
+
+  let pixelsPerMm = calibrationState.pixelsPerMm;
+  let selectedUnit: DisplayUnit = calibrationState.selectedUnit;
+
+  const buttons: Record<Edge, HTMLElement | null> = {
+    top: document.getElementById('toggle-top'),
+    right: document.getElementById('toggle-right'),
+    bottom: document.getElementById('toggle-bottom'),
+    left: document.getElementById('toggle-left'),
+  };
+
+  const canvases: Record<Edge, HTMLCanvasElement | null> = {
+    top: document.getElementById('ruler-canvas-top') as HTMLCanvasElement | null,
+    right: document.getElementById('ruler-canvas-right') as HTMLCanvasElement | null,
+    bottom: document.getElementById('ruler-canvas-bottom') as HTMLCanvasElement | null,
+    left: document.getElementById('ruler-canvas-left') as HTMLCanvasElement | null,
+  };
+
+  const unitSwitcher = document.getElementById(
+    'unit-switcher'
+  ) as HTMLSelectElement | null;
+
+  const calibrationModal = document.getElementById(
+    'calibration-modal'
+  ) as HTMLDialogElement | null;
+  const diagonalWidth = document.getElementById(
+    'diagonal-width'
+  ) as HTMLInputElement | null;
+  const diagonalHeight = document.getElementById(
+    'diagonal-height'
+  ) as HTMLInputElement | null;
+  const diagonalInches = document.getElementById(
+    'diagonal-inches'
+  ) as HTMLInputElement | null;
+  const cardPixels = document.getElementById(
+    'card-pixels'
+  ) as HTMLInputElement | null;
+
+  function setCalibrationMessage(
+    resultId: string,
+    errorId: string,
+    pixels: number | null,
+    error = ''
+  ) {
+    const result = document.getElementById(resultId);
+    const errorMessage = document.getElementById(errorId);
+
+    if (result) {
+      result.textContent = pixels === null
+        ? ''
+        : `Calculated pixels per mm: ${pixels.toFixed(4)}`;
+    }
+
+    if (errorMessage) {
+      errorMessage.textContent = error;
+      errorMessage.classList.toggle('hidden', !error);
+    }
+  }
+
+  function calculateDiagonalCalibration(): number | null {
+    if (!diagonalWidth || !diagonalHeight || !diagonalInches) return null;
+
+    try {
+      const value = calculatePixelsPerMm('screen-diagonal', {
+        width: Number(diagonalWidth.value),
+        height: Number(diagonalHeight.value),
+        physicalDiagonalInches: Number(diagonalInches.value),
+      });
+      setCalibrationMessage('diagonal-result', 'diagonal-error', value);
+      return value;
+    } catch (error) {
+      setCalibrationMessage(
+        'diagonal-result',
+        'diagonal-error',
+        null,
+        error instanceof Error ? error.message : 'Enter valid calibration values.'
+      );
+      return null;
+    }
+  }
+
+  function calculateCardCalibration(): number | null {
+    if (!cardPixels) return null;
+
+    try {
+      const value = calculatePixelsPerMm('credit-card', {
+        measuredCssPixels: Number(cardPixels.value),
+        knownCardWidthMm: 85.6,
+      });
+      setCalibrationMessage('card-result', 'card-error', value);
+      return value;
+    } catch (error) {
+      setCalibrationMessage(
+        'card-result',
+        'card-error',
+        null,
+        error instanceof Error ? error.message : 'Enter a valid measured width.'
+      );
+      return null;
+    }
+  }
+
+  function applyCalibration(pixels: number, method: CalibrationMethod) {
+    pixelsPerMm = pixels;
+    calibrationState = {
+      method,
+      pixelsPerMm,
+      selectedUnit,
+    };
+    saveCalibrationState();
+    redrawActiveEdges();
+    calibrationModal?.close();
+  }
+
+  function showCalibrationTab(tab: string) {
+    document.querySelectorAll<HTMLElement>('[data-calibration-panel]').forEach(
+      (panel) => {
+        const isSelected = panel.dataset.calibrationPanel === tab;
+        panel.classList.toggle('hidden', !isSelected);
+        panel.setAttribute('aria-hidden', `${!isSelected}`);
+      }
+    );
+
+    document.querySelectorAll<HTMLButtonElement>('[data-calibration-tab]').forEach(
+      (button) => {
+        const isSelected = button.dataset.calibrationTab === tab;
+        button.setAttribute('aria-selected', `${isSelected}`);
+        button.tabIndex = isSelected ? 0 : -1;
+        button.classList.toggle('border-cyan-200', isSelected);
+        button.classList.toggle('bg-cyan-200', isSelected);
+        button.classList.toggle('text-[#102022]', isSelected);
+        button.classList.toggle('border-white/20', !isSelected);
+        button.classList.toggle('bg-white/5', !isSelected);
+        button.classList.toggle('text-white/85', !isSelected);
+      }
+    );
+  }
+
+  function updateApplicationSpacing() {
+    const app = document.getElementById('ruler-app');
+
+    if (!app) return;
+
+    const top = buttons.top?.getAttribute('aria-pressed') === 'true';
+    const right = buttons.right?.getAttribute('aria-pressed') === 'true';
+    const bottom = buttons.bottom?.getAttribute('aria-pressed') === 'true';
+    const left = buttons.left?.getAttribute('aria-pressed') === 'true';
+
+    app.style.paddingTop = top ? `${rulerThickness}px` : '0px';
+    app.style.paddingRight = right ? `${rulerThickness}px` : '0px';
+    app.style.paddingBottom = bottom ? `${rulerThickness}px` : '0px';
+    app.style.paddingLeft = left ? `${rulerThickness}px` : '0px';
+  }
+
+  function setupCanvas(
+    canvas: HTMLCanvasElement,
+    width: number,
+    height: number
+  ) {
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) {
+      return null;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    return ctx;
+  }
+
+  function getMajorStepMm(unit: DisplayUnit): number {
+    switch (unit) {
+      case 'mm':
+        return 10;
+      case 'cm':
+        return 10;
+      case 'in':
+        return 25.4;
+    }
+  }
+
+  function getMediumStepMm(unit: DisplayUnit): number {
+    switch (unit) {
+      case 'mm':
+      case 'cm':
+        return 5;
+      case 'in':
+        return 12.7;
+    }
+  }
+
+  function isAtInterval(
+    value: number,
+    interval: number,
+    tolerance: number
+  ): boolean {
+    return Math.abs(value - Math.round(value / interval) * interval) < tolerance;
+  }
+
+  function formatLabel(physicalMm: number, unit: DisplayUnit): string {
+    switch (unit) {
+      case 'mm':
+        return `${Math.round(physicalMm)}`;
+      case 'cm':
+        return `${(physicalMm / 10).toFixed(1)}`;
+      case 'in':
+        return `${(physicalMm / 25.4).toFixed(1)}`;
+    }
+  }
+
+  function drawHorizontal(
+    canvas: HTMLCanvasElement,
+    fromBottom = false
+  ) {
+    const width = window.innerWidth;
+    const height = rulerThickness;
+    const ctx = setupCanvas(canvas, width, height);
+
+    if (!ctx) return;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#111111';
+    ctx.fillStyle = '#111111';
+    ctx.lineWidth = 1;
+    ctx.font = '10px Arial';
+    ctx.textAlign = 'left';
+
+    if (!isValidPixelsPerMm(pixelsPerMm)) {
+      return;
+    }
+
+    const maxMm = width / pixelsPerMm;
+    const majorStepMm = getMajorStepMm(selectedUnit);
+    const mediumStepMm = getMediumStepMm(selectedUnit);
+
+    const tickTolerance = selectedUnit === 'in' ? 0.01 : 0.0001;
+    const tickStepMm = selectedUnit === 'in' ? 0.1 : 1;
+
+    for (let physicalMm = 0; physicalMm <= maxMm; physicalMm += tickStepMm) {
+      const x = physicalMm * pixelsPerMm;
+
+      const isMajor =
+        isAtInterval(physicalMm, majorStepMm, tickTolerance);
+      const isMedium =
+        !isMajor &&
+        isAtInterval(physicalMm, mediumStepMm, tickTolerance);
+      const isMinor =
+        selectedUnit !== 'in' ||
+        Math.abs(physicalMm - Math.round(physicalMm)) < 0.0001;
+
+      if (!isMajor && !isMedium && !isMinor) continue;
+
+      let tickLength = 8;
+
+      if (isMajor) {
+        tickLength = 24;
+      } else if (isMedium) {
+        tickLength = 16;
+      }
+
+      const y1 = fromBottom ? 0 : height - tickLength;
+      const y2 = fromBottom ? tickLength : height;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, y2);
+      ctx.stroke();
+
+      if (isMajor) {
+        const label = formatLabel(physicalMm, selectedUnit);
+
+        ctx.fillText(
+          label,
+          x + 3,
+          fromBottom ? 14 : height - 28
+        );
+      }
+    }
+  }
+
+  function drawVertical(
+    canvas: HTMLCanvasElement,
+    fromRight = false
+  ) {
+    const width = rulerThickness;
+    const height = window.innerHeight;
+    const ctx = setupCanvas(canvas, width, height);
+
+    if (!ctx) return;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#111111';
+    ctx.fillStyle = '#111111';
+    ctx.lineWidth = 1;
+    ctx.font = '10px Arial';
+    ctx.textAlign = 'center';
+
+    if (!isValidPixelsPerMm(pixelsPerMm)) {
+      return;
+    }
+
+    const maxMm = height / pixelsPerMm;
+    const majorStepMm = getMajorStepMm(selectedUnit);
+    const mediumStepMm = getMediumStepMm(selectedUnit);
+
+    const tickTolerance = selectedUnit === 'in' ? 0.01 : 0.0001;
+    const tickStepMm = selectedUnit === 'in' ? 0.1 : 1;
+
+    for (let physicalMm = 0; physicalMm <= maxMm; physicalMm += tickStepMm) {
+      const y = physicalMm * pixelsPerMm;
+
+      const isMajor =
+        isAtInterval(physicalMm, majorStepMm, tickTolerance);
+      const isMedium =
+        !isMajor &&
+        isAtInterval(physicalMm, mediumStepMm, tickTolerance);
+      const isMinor =
+        selectedUnit !== 'in' ||
+        Math.abs(physicalMm - Math.round(physicalMm)) < 0.0001;
+
+      if (!isMajor && !isMedium && !isMinor) continue;
+
+      let tickLength = 8;
+
+      if (isMajor) {
+        tickLength = 24;
+      } else if (isMedium) {
+        tickLength = 16;
+      }
+
+      const x1 = fromRight ? 0 : width - tickLength;
+      const x2 = fromRight ? tickLength : width;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+
+      if (isMajor) {
+        const label = formatLabel(physicalMm, selectedUnit);
+
+        ctx.save();
+
+        ctx.translate(
+          fromRight ? 8 : width - 8,
+          y + 10
+        );
+
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 0, 0);
+
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawEdge(edge: Edge) {
+    const canvas = canvases[edge];
+
+    if (!canvas) return;
+
+    canvas.classList.remove('hidden');
+
+    if (edge === 'top') {
+      drawHorizontal(canvas, false);
+    } else if (edge === 'bottom') {
+      drawHorizontal(canvas, true);
+    } else if (edge === 'left') {
+      drawVertical(canvas, false);
+    } else {
+      drawVertical(canvas, true);
+    }
+  }
+
+  function hideEdge(edge: Edge) {
+    canvases[edge]?.classList.add('hidden');
+  }
+
+  function redrawActiveEdges() {
+    (['top', 'right', 'bottom', 'left'] as Edge[]).forEach(
+      (edge) => {
+        const button = buttons[edge];
+
+        if (button?.getAttribute('aria-pressed') === 'true') {
+          drawEdge(edge);
+        }
+      }
+    );
+  }
+
+  function toggleEdge(edge: Edge) {
+    const canvas = canvases[edge];
+    const button = buttons[edge];
+
+    if (!canvas || !button) return;
+
+    const isHidden = canvas.classList.contains('hidden');
+
+    if (isHidden) {
+      drawEdge(edge);
+      button.setAttribute('aria-pressed', 'true');
+      button.classList.remove('border-white/25', 'bg-white/5', 'text-white');
+      button.classList.add('border-cyan-200', 'bg-cyan-200', 'text-[#102022]');
+    } else {
+      hideEdge(edge);
+      button.setAttribute('aria-pressed', 'false');
+      button.classList.remove('border-cyan-200', 'bg-cyan-200', 'text-[#102022]');
+      button.classList.add('border-white/25', 'bg-white/5', 'text-white');
+    }
+
+    updateApplicationSpacing();
+  }
+
+  buttons.top?.addEventListener('click', () => {
+    toggleEdge('top');
+  });
+
+  buttons.right?.addEventListener('click', () => {
+    toggleEdge('right');
+  });
+
+  buttons.bottom?.addEventListener('click', () => {
+    toggleEdge('bottom');
+  });
+
+  buttons.left?.addEventListener('click', () => {
+    toggleEdge('left');
+  });
+
+  unitSwitcher?.addEventListener('change', () => {
+    selectedUnit = unitSwitcher.value as DisplayUnit;
+    calibrationState.selectedUnit = selectedUnit;
+    saveCalibrationState();
+    redrawActiveEdges();
+  });
+
+  document
+    .getElementById('calibrate-button')
+    ?.addEventListener('click', () => {
+      const estimate = getDefaultCalibrationState();
+      const estimatedPpi = estimate.pixelsPerMm * 25.4;
+      const ppi = document.getElementById('auto-detect-ppi');
+      const pixels = document.getElementById('auto-detect-pixels-per-mm');
+
+      if (ppi) ppi.textContent = `${estimatedPpi.toFixed(2)} PPI/DPI`;
+      if (pixels) pixels.textContent = estimate.pixelsPerMm.toFixed(4);
+      if (diagonalWidth) diagonalWidth.value = `${window.innerWidth}`;
+      if (diagonalHeight) diagonalHeight.value = `${window.innerHeight}`;
+
+      calibrationModal?.showModal();
+    });
+
+  document
+    .getElementById('calibration-close')
+    ?.addEventListener('click', () => calibrationModal?.close());
+
+  calibrationModal?.addEventListener('click', (event) => {
+    if (event.target === calibrationModal) calibrationModal.close();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-calibration-tab]').forEach(
+    (button) => {
+      button.addEventListener('click', () => {
+        showCalibrationTab(button.dataset.calibrationTab ?? 'auto');
+      });
+
+      button.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+          return;
+        }
+
+        event.preventDefault();
+
+        const tabs = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[data-calibration-tab]')
+        );
+        const currentIndex = tabs.indexOf(button);
+        const nextIndex = event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? tabs.length - 1
+            : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        const nextTab = tabs[nextIndex];
+
+        showCalibrationTab(nextTab.dataset.calibrationTab ?? 'auto');
+        nextTab.focus();
+      });
+    }
+  );
+
+  document
+    .getElementById('calculate-diagonal')
+    ?.addEventListener('click', calculateDiagonalCalibration);
+
+  document
+    .getElementById('apply-diagonal')
+    ?.addEventListener('click', () => {
+      const pixels = calculateDiagonalCalibration();
+      if (pixels !== null) applyCalibration(pixels, 'screen-diagonal');
+    });
+
+  document
+    .getElementById('calculate-card')
+    ?.addEventListener('click', calculateCardCalibration);
+
+  document
+    .getElementById('apply-card')
+    ?.addEventListener('click', () => {
+      const pixels = calculateCardCalibration();
+      if (pixels !== null) applyCalibration(pixels, 'credit-card');
+    });
+
+  document
+    .getElementById('apply-auto-detect')
+    ?.addEventListener('click', () => {
+      const estimate = getDefaultCalibrationState();
+      applyCalibration(estimate.pixelsPerMm, 'auto-detect-device');
+    });
+
+  window.addEventListener('resize', () => {
+    redrawActiveEdges();
+    updateApplicationSpacing();
+  });
+
+  document
+    .getElementById('fullscreen-button')
+    ?.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (error) {
+        console.error('Fullscreen error:', error);
+      }
+    });
+
+  document.addEventListener('fullscreenchange', () => {
+    const fullscreenButton =
+      document.getElementById('fullscreen-button');
+
+    if (fullscreenButton) {
+      fullscreenButton.textContent = document.fullscreenElement
+        ? 'Exit Fullscreen'
+        : 'Fullscreen';
+    }
+  });
+
+  document
+    .getElementById('reset-button')
+    ?.addEventListener('click', () => {
+      (['top', 'right', 'bottom', 'left'] as Edge[]).forEach(
+        (edge) => {
+          hideEdge(edge);
+
+          buttons[edge]?.setAttribute(
+            'aria-pressed',
+            'false'
+          );
+
+          buttons[edge]?.classList.remove(
+            'border-cyan-200',
+            'bg-cyan-200',
+            'text-[#102022]'
+          );
+          buttons[edge]?.classList.add('border-white/25', 'bg-white/5', 'text-white');
+        }
+      );
+
+      selectedUnit = 'mm';
+      calibrationState.selectedUnit = selectedUnit;
+      saveCalibrationState();
+
+      if (unitSwitcher) {
+        unitSwitcher.value = 'mm';
+      }
+
+      updateApplicationSpacing();
+    });
+
+  if (unitSwitcher) {
+    unitSwitcher.value = selectedUnit;
+  }
+
+  updateApplicationSpacing();
+</script>
